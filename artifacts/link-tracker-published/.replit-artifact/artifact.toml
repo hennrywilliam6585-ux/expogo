@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/link-tracker-published/"
+title = "Link Tracker"
+description = "A consent-based link analytics dashboard for creating tracking links, monitoring visits, and sharing precise GPS location only with explicit mobile consent."
+version = "1.0.0"
+id = "artifacts/link-tracker-published"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/link-tracker-published/" ]
+localPort = 24378
+
+[services.development]
+run = "pnpm --filter @workspace/link-tracker-published run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/link-tracker-published", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/link-tracker-published/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24378"
+BASE_PATH = "/link-tracker-published/"
