@@ -1,0 +1,2 @@
+- [Location token authentication](location-token-auth.md) — attach persisted invite tokens explicitly on foreground and background requests.
+- [Mobile location permissions](mobile-location-permissions.md) — iOS usage strings live in the compiled native app, so location config changes require a rebuild/reinstall.

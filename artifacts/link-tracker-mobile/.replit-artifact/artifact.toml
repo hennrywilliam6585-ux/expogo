@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/link-tracker-mobile/"
+title = "Link Tracker Mobile"
+description = "A consent-based mobile companion that shares precise GPS location with the Link Tracker dashboard while sharing is enabled."
+version = "1.0.0"
+id = "artifacts/link-tracker-mobile"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/link-tracker-mobile/" ]
+localPort = 22935
+
+[services.development]
+run = "pnpm --filter @workspace/link-tracker-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/link-tracker-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/link-tracker-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "22935"
+BASE_PATH = "/link-tracker-mobile/"

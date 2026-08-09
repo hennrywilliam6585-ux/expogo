@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Link Tracker API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: links
+    description: Tracking link operations
+  - name: visits
+    description: Visit operations
+  - name: location
+    description: Consent-based precise location sharing
 paths:
   /healthz:
     get:
@@ -24,6 +30,292 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /links:
+    get:
+      operationId: listLinks
+      tags: [links]
+      summary: List all tracking links
+      responses:
+        "200":
+          description: List of tracking links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrackingLink"
+    post:
+      operationId: createLink
+      tags: [links]
+      summary: Create a new tracking link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrackingLinkInput"
+      responses:
+        "201":
+          description: Created tracking link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingLink"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Slug already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /links/{id}:
+    get:
+      operationId: getLink
+      tags: [links]
+      summary: Get a single tracking link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Tracking link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingLink"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteLink
+      tags: [links]
+      summary: Delete a tracking link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /links/{id}/visits:
+    get:
+      operationId: getLinkVisits
+      tags: [links]
+      summary: Get all visits for a tracking link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: List of visits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Visit"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /links/{id}/stats:
+    get:
+      operationId: getLinkStats
+      tags: [links]
+      summary: Get statistics for a tracking link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Link statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinkStats"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /visits/recent:
+    get:
+      operationId: getRecentVisits
+      tags: [visits]
+      summary: Get recent visits across all links
+      responses:
+        "200":
+          description: Recent visits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Visit"
+
+  /track/{slug}:
+    get:
+      operationId: trackLink
+      tags: [visits]
+      summary: Record a visit and redirect
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirects to target URL
+        "404":
+          description: Link not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /location/sessions:
+    get:
+      operationId: listLocationSessions
+      tags: [location]
+      summary: List precise-location sharing sessions
+      responses:
+        "200":
+          description: Location sessions with their latest precise coordinate
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LocationSession"
+    post:
+      operationId: createLocationSession
+      tags: [location]
+      summary: Create a consent invite for precise location sharing
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationSessionInput"
+      responses:
+        "201":
+          description: Created location session and one-time invite token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocationSession"
+        "404":
+          description: Tracking link not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /location/sessions/{id}/updates:
+    get:
+      operationId: getLocationSessionUpdates
+      tags: [location]
+      summary: Get precise location history for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Location updates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LocationUpdate"
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /location/updates:
+    post:
+      operationId: sendLocationUpdate
+      tags: [location]
+      summary: Send a precise GPS update after consent
+      security:
+        - locationToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationUpdateInput"
+      responses:
+        "201":
+          description: Location update accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocationUpdate"
+        "401":
+          description: Invalid or missing location token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /location/stop:
+    post:
+      operationId: stopLocationSession
+      tags: [location]
+      summary: Stop precise location sharing
+      security:
+        - locationToken: []
+      responses:
+        "204":
+          description: Location sharing stopped
+        "401":
+          description: Invalid or missing location token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +326,186 @@ components:
       required:
         - status
 
+    TrackingLink:
+      type: object
+      required: [id, name, slug, redirectUrl, visitCount, createdAt]
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        slug:
+          type: string
+        redirectUrl:
+          type: string
+        visitCount:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+
+    TrackingLinkInput:
+      type: object
+      required: [name, slug, redirectUrl]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        slug:
+          type: string
+          minLength: 1
+          pattern: "^[a-z0-9-]+$"
+        redirectUrl:
+          type: string
+          minLength: 1
+
+    Visit:
+      type: object
+      required: [id, linkId, linkName, ip, visitedAt]
+      properties:
+        id:
+          type: number
+        linkId:
+          type: number
+        linkName:
+          type: string
+        ip:
+          type: string
+        country:
+          type: ["string", "null"]
+        countryCode:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+        userAgent:
+          type: ["string", "null"]
+        visitedAt:
+          type: string
+          format: date-time
+
+    LinkStats:
+      type: object
+      required: [linkId, totalVisits, countryCounts]
+      properties:
+        linkId:
+          type: number
+        totalVisits:
+          type: number
+        countryCounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/CountryCount"
+
+    CountryCount:
+      type: object
+      required: [country, countryCode, count]
+      properties:
+        country:
+          type: string
+        countryCode:
+          type: string
+        count:
+          type: number
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    LocationSessionInput:
+      type: object
+      properties:
+        linkId:
+          type: number
+          nullable: true
+
+    LocationSession:
+      type: object
+      required: [id, linkId, token, status, createdAt]
+      properties:
+        id:
+          type: number
+        linkId:
+          type: ["number", "null"]
+        linkName:
+          type: ["string", "null"]
+        token:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, active, stopped]
+        latestLat:
+          type: ["number", "null"]
+        latestLng:
+          type: ["number", "null"]
+        accuracy:
+          type: ["number", "null"]
+        lastSeenAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    LocationUpdateInput:
+      type: object
+      required: [lat, lng, recordedAt]
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lng:
+          type: number
+          minimum: -180
+          maximum: 180
+        accuracy:
+          type: ["number", "null"]
+          minimum: 0
+        altitude:
+          type: ["number", "null"]
+        speed:
+          type: ["number", "null"]
+        heading:
+          type: ["number", "null"]
+        recordedAt:
+          type: string
+          format: date-time
+
+    LocationUpdate:
+      type: object
+      required: [id, sessionId, lat, lng, recordedAt, receivedAt]
+      properties:
+        id:
+          type: number
+        sessionId:
+          type: number
+        lat:
+          type: number
+        lng:
+          type: number
+        accuracy:
+          type: ["number", "null"]
+        altitude:
+          type: ["number", "null"]
+        speed:
+          type: ["number", "null"]
+        heading:
+          type: ["number", "null"]
+        recordedAt:
+          type: string
+          format: date-time
+        receivedAt:
+          type: string
+          format: date-time
+
+  securitySchemes:
+    locationToken:
+      type: http
+      scheme: bearer

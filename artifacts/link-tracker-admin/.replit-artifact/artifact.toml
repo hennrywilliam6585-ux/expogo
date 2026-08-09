@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/admin/"
+title = "Link Tracker Admin"
+description = "An admin dashboard for managing tracking links, monitoring visits, and connecting authorized mobile devices for precise GPS sharing."
+version = "1.0.0"
+id = "artifacts/link-tracker-admin"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/admin/" ]
+localPort = 23428
+
+[services.development]
+run = "pnpm --filter @workspace/link-tracker-admin run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/link-tracker-admin", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/link-tracker-admin/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23428"
+BASE_PATH = "/admin/"
